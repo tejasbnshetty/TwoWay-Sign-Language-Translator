@@ -1,0 +1,12 @@
+static/modified_videos_half/
+static/new_youtube/
+static/modified_videos/
+static/assets/
+static/overlay.py
+
+Preprocessing_scripts/rename.py
+
+__pycache__/
+*.pyc
+*.pyo
+.env

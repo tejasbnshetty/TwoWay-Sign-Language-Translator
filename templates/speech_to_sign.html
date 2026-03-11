@@ -1,0 +1,200 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech to Sign Translator</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif; 
+            text-align: center;
+            background-color: #f5f7fa; 
+            color: #333; 
+            padding: 0;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            justify-content: center;
+            grid-template-rows: auto 1fr;
+            align-items: flex-start;
+            height: 100vh;
+            overflow-x: hidden;
+        }
+        h1 {
+            color: #3498db; 
+            text-shadow: 1px 1px 0px #d1d8e0; 
+            margin-top: 20px;
+            margin: 0 auto;
+        }
+        .container {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            width: 200%; 
+            max-width: 960px;
+            height: 80vh;
+            margin: 20px 0 auto 10px;
+            padding: 20px;
+            border: 5px solid #2980b9; 
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            background-color: #ffffff;
+            margin-left: 10px;
+            margin-right: 10px;
+        }
+        .input-section, .video-section {
+            width: 100%;
+            margin: 10px 0;
+            height: 100%;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        #signVideos {
+            width: 95%;
+            max-height: 600px;
+            height: 450px;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: start;
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        #textInput {
+            width: 90%;
+            height: 400px;
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            resize: vertical;
+        }
+        button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            background-color: #2980B9;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .button:hover, .button:focus {
+            background-color: #3498DB;
+        }
+        video {
+            width: 100%;
+            height: auto;
+            border-radius: 5px;
+        }
+    </style>
+    
+    
+</head>
+<body>
+    <h1>Speech to Sign Translator</h1>
+    <div class="container">
+        <div class="input-section">
+            <button id="startRecognition">Speak</button>
+            <textarea id="textInput" placeholder="Type here in English..."></textarea>
+            <button id="submitText">Submit</button>
+        </div>
+        <div class="video-section">
+            <div id="signVideos">Sign videos will appear here.</div>
+        </div>
+    </div>
+
+    <script>
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+        let recognition = new SpeechRecognition();
+        recognition.lang = 'en-US'; 
+        recognition.interimResults = false; 
+
+        recognition.onresult = function(event) {
+            const speechToText = event.results[0][0].transcript;
+            document.getElementById('textInput').value = speechToText;
+            console.log(speechToText);
+        };
+
+        document.getElementById('startRecognition').addEventListener('click', function() {
+            recognition.start(); 
+        });
+    }   
+        else {
+            console.error('Your browser does not support Speech Recognition.');
+        }
+
+        document.getElementById('submitText').addEventListener('click', function() {
+            const textInput = document.getElementById('textInput').value;
+            fetch('/fetch_sign_videos', {  
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ text: textInput }),
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.videos && data.videos.length) {
+                    displaySignVideos(data.videos);
+                } else {
+                    console.error('No videos returned from the server.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        });
+
+       
+            let currentVideoIndex = 0;
+            let videos=[];
+            function playNextVideo() {
+                if (currentVideoIndex >= videos.length) {
+                    return; 
+            }
+
+                const videoUrl = videos[currentVideoIndex];
+                const signVideosContainer = document.getElementById('signVideos');
+                signVideosContainer.innerHTML = ''; 
+
+                const videoElem = document.createElement('video');
+                videoElem.src = videoUrl;
+                videoElem.controls = true;
+                videoElem.style.width = '100%'; 
+                videoElem.autoplay = true; 
+
+                videoElem.onended = () => {
+                    currentVideoIndex++; 
+                    playNextVideo(); 
+                };
+
+                signVideosContainer.appendChild(videoElem);
+        }
+
+        function displaySignVideos(videoUrls) {
+            videos = videoUrls; 
+            currentVideoIndex = 0; 
+            playNextVideo(); 
+        }
+
+        document.getElementById('submitText').addEventListener('click', function() {
+            const textInput = document.getElementById('textInput').value;
+            fetch('/fetch_sign_videos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: textInput })
+            })
+            .then(response => response.json())
+            .then(data => {
+                displaySignVideos(data.videos); 
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    </script>
+</body>
+</html>

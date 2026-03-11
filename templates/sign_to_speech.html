@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign to Speech</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            text-align: center;
+            background-color: #f5f7fa;
+            color: #333;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        h1 {
+            color: #3498db;
+            text-shadow: 1px 1px 0px #d1d8e0;
+            margin: 30px 0 20px;
+        }
+        #videoElement {
+            width: 60%;
+            max-width: 480px;
+            height: 80%;
+            border: 3px solid #3498db;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        #detectedText {
+            margin-top: 20px;
+            font-size: 24px;
+            color: #333;
+            width: 80%;
+            max-width: 720px;
+            padding: 10px;
+            background-color: #ffffff;
+            border: 1px solid #3498db;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        .button {
+            margin-top: 15px;
+            margin-left: 10px;
+            margin-left: 15px;
+            padding: 8px 15px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #2980b9;
+            color: white;
+            border: 2px solid #aed6f1;
+            border-radius: 4px;
+            box-shadow: 0px 3px 6px rgba(0, 0, 0, 0.1);
+            transition: background-color 0.3s ease, transform 0.2s;
+        }
+        .button:hover, .button:focus {
+            background-color: #3498db;
+            transform: translateY(-1px);
+            border-color: #3498db;
+        }
+        .button-container {
+            display: flex;
+            margin-bottom: 20px;
+        }
+    </style>
+    
+</head>
+<body>
+    <h1>Sign to Speech Translator</h1>
+    <video id="videoElement" autoplay></video>
+    <div id="detectedText">Detected Text: None</div>
+    <div class="button-container">
+        <button class="button" id="speakButton">Speak</button>
+        <button class="button" id="spaceButton">Space</button>
+        <button class="button" id="backspaceButton">Delete</button>
+    </div>
+
+    <script>
+        const videoElement = document.getElementById('videoElement');
+        const detectedTextElement = document.getElementById('detectedText');
+        const speakButton = document.getElementById('speakButton');
+        let currentSentence = "";
+        let lastDetectedSign = "";
+        let signStartTime = null;
+        const holdDuration = 3000;
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+                videoElement.srcObject = stream;
+            })
+            .catch(error => {
+                console.error('Error accessing the webcam', error);
+            });
+
+        async function sendFrame() {
+            const canvas = document.createElement('canvas');
+            canvas.width = videoElement.videoWidth;
+            canvas.height = videoElement.videoHeight;
+            const context = canvas.getContext('2d');
+            context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(async blob => {
+                const formData = new FormData();
+                formData.append('frame', blob);
+                try {
+                    const response = await fetch('/process_frame', {
+                        method: 'POST',
+                        body: formData,
+                    });
+                    const data = await response.json();
+                    if (data.sign) {
+                        if (data.sign !== lastDetectedSign) {
+                            lastDetectedSign = data.sign;
+                            signStartTime = new Date();
+                        } else if (new Date() - signStartTime >= holdDuration) {
+                            currentSentence += lastDetectedSign;
+                            updateDetectedText();
+                            lastDetectedSign = "";
+                            signStartTime = null;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error sending the frame', error);
+                }
+            }, 'image/jpeg');
+        }
+
+        function updateDetectedText() {
+            detectedTextElement.textContent = `Detected Text: ${currentSentence}`;
+        }
+
+        document.getElementById('spaceButton').addEventListener('click', function() {
+            currentSentence += " ";
+            updateDetectedText();
+        });
+
+        document.getElementById('backspaceButton').addEventListener('click', function() {
+            currentSentence = currentSentence.trim().slice(0, -1);
+            updateDetectedText();
+        });
+
+        speakButton.addEventListener('click', () => {
+            const text = currentSentence.trim().length > 0 ? currentSentence : "Nothing to speak";
+            const msg = new SpeechSynthesisUtterance();
+            msg.text = text;
+            msg.lang = 'en-US'; 
+            msg.rate = 1; 
+            msg.pitch = 1; 
+            window.speechSynthesis.speak(msg);
+        });
+
+        setInterval(sendFrame, 1000);
+    </script>
+</body>
+</html>

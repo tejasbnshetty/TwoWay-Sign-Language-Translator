@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Two-way Sign Language Translator</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif; 
+            text-align: center;
+            background-color: #f5f7fa; 
+            color: #333; 
+            padding: 0;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh; 
+        }
+        .main-container {
+            border: 5px solid #3498db; 
+            padding: 20px;
+            margin: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            background-color: #ffffff;
+            width: 80%;
+            max-width: 960px;
+        }
+        h1 {
+            color: #3498db; 
+            text-shadow: 1px 1px 0px #d1d8e0; 
+        }
+        .button-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .button {
+            background-color: #2980b9; 
+            border: 2px solid #aed6f1; 
+            color: white;
+            padding: 15px 32px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s;
+            border-radius: 5px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .button:hover, .button:focus {
+            background-color: #3498db; 
+            transform: translateY(-2px);
+            border-color: #3498db; 
+        }
+    </style>
+    
+</head>
+<body>
+    <div class="main-container">
+        <h1>Two-way Sign Language Translator</h1>
+        <div class="button-container">
+            <a href="/speech_to_sign" class="button">Speech to Sign</a>
+            <a href="/sign_to_speech" class="button">Sign to Speech</a>
+        </div>
+    </div>
+</body>
+</html>
